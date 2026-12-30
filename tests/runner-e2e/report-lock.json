@@ -1,6 +1,6 @@
 {
-  "inputSha256": "6d058ddac8fa3fdb1154812e44011dd981d53f82ea0f5b8ef2b0443d6f637160",
-  "outputSha256": "6d058ddac8fa3fdb1154812e44011dd981d53f82ea0f5b8ef2b0443d6f637160",
+  "inputSha256": "d8c846d202aef700b80e166c5603e56806afd6c9180f2b5f1fcc337e96f50a7d",
+  "outputSha256": "d8c846d202aef700b80e166c5603e56806afd6c9180f2b5f1fcc337e96f50a7d",
   "patchSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-  "basis": "Admitted by the trusted master lockfile refresh after a verified Dependabot lockfile merged. No correction is needed."
+  "basis": "Fork integration of paperclipai/paperclip#18099. Reviewed the added Better Auth, WebAuthn and QR dependencies and verified a frozen offline install with pnpm 9.15.4. No reporting patch is needed."
 }
