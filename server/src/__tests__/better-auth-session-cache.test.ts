@@ -697,7 +697,7 @@ describeEmbeddedPostgres("Better Auth session cache against embedded Postgres", 
         port: 41997,
       } as unknown as Config,
       [origin],
-    );
+    ).auth;
   }
 
   function extractSessionCookie(rawSetCookie: string | string[] | undefined): string {

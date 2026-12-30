@@ -552,6 +552,7 @@ export async function createApp(
     authPublicBaseUrl?: string;
     chatWebhookPublicBaseUrl?: string;
     authReady: boolean;
+    passkeyOrigin?: string | null;
     companyDeletionEnabled: boolean;
     companyDeletionDisabled?: boolean;
     announcements?: { enabled: boolean; feedUrl: string };
@@ -786,7 +787,7 @@ export async function createApp(
   app.use(connectionEventWakeRoutes(db));
   app.use(skillAccessRequestContext);
   app.use("/api/auth", passwordAuthGuard({ disabled: opts.passwordAuthDisabled ?? isPasswordAuthDisabled() }));
-  app.use("/api/auth", authRoutes(db));
+  app.use("/api/auth", authRoutes(db, { passkeyOrigin: opts.passkeyOrigin }));
   if (opts.betterAuthHandler) {
     app.all("/api/auth/{*authPath}", opts.betterAuthHandler);
   }

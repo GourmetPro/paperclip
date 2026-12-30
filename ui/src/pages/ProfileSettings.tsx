@@ -5,12 +5,14 @@ import type { AuthSession, CurrentUserProfile, UpdateCurrentUserProfile } from "
 import { authApi } from "@/api/auth";
 import { useAccountBoundMutation } from "@/hooks/useAccountBoundMutation";
 import { assetsApi } from "@/api/assets";
+import { healthApi } from "@/api/health";
 import { isQueryViewSettled, QueryErrorState, useQueryView } from "@/components/QueryView";
 import { usePageContentReady } from "@/hooks/usePageContentReady";
 import { useBreadcrumbs } from "../context/BreadcrumbContext";
 import { useCompany } from "../context/CompanyContext";
 import { queryKeys } from "../lib/queryKeys";
 import { InboxAgentPolicyControl } from "@/components/InboxAgentPolicyControl";
+import { AccountSecuritySettings } from "@/components/auth/AccountSecuritySettings";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -45,6 +47,13 @@ export function ProfileSettings() {
   usePageContentReady(!isWaitingForSession);
   const name = nameDraft ?? sessionQuery.data?.user.name ?? "";
   const image = imageDraft ?? sessionQuery.data?.user.image ?? "";
+  const healthQuery = useQuery({
+    queryKey: queryKeys.health,
+    queryFn: () => healthApi.get(),
+  });
+  const healthView = useQueryView(healthQuery);
+  const showAccountSecurity =
+    healthQuery.data?.deploymentMode === "authenticated" && !healthQuery.data.cloud;
 
   useEffect(() => {
     setBreadcrumbs([
@@ -293,6 +302,18 @@ export function ProfileSettings() {
         </form>
 
         <InboxAgentPolicyControl companyId={selectedCompanyId} />
+
+        {showAccountSecurity ? (
+          <AccountSecuritySettings />
+        ) : healthView.kind === "error" ? (
+          <QueryErrorState
+            size="panel"
+            error={healthQuery.error}
+            action="load sign-in security settings"
+            onRetry={healthView.retry}
+            retrying={healthView.isFetching}
+          />
+        ) : null}
       </section>
     </div>
   );
