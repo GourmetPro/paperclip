@@ -1111,6 +1111,7 @@ async function startServerWithDatabaseTeardown(
     chatWebhookPublicBaseUrl: config.chatWebhookPublicBaseUrl,
     authReady,
     passkeyOrigin,
+    authSignUpMode: config.authSignUpMode,
     companyDeletionEnabled: config.companyDeletionEnabled,
     companyDeletionDisabled: config.companyDeletionDisabled,
     announcements: { enabled: config.announcementsEnabled, feedUrl: config.announcementsFeedUrl },

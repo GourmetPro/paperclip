@@ -1,4 +1,4 @@
-import type { NativeConnectorYieldOverride, ServerInfoSnapshot } from "@paperclipai/shared";
+import type { AuthSignUpMode, NativeConnectorYieldOverride, ServerInfoSnapshot } from "@paperclipai/shared";
 import { consumeEarlyHealthBootstrap } from "@/lib/early-shell-bootstrap";
 import { tenantSessionRecovery } from "@/lib/tenant-session-recovery";
 import { apiErrorFromResponse, apiFetch } from "./client";
@@ -100,6 +100,8 @@ export type HealthStatus = {
   authReady?: boolean;
   bootstrapStatus?: "ready" | "bootstrap_pending";
   bootstrapInviteActive?: boolean;
+  /** Who may create an account; present on `authenticated` instances. */
+  authSignUpMode?: AuthSignUpMode;
   /** The unclaimed Cloud app is ready; this response did not probe SQL. */
   warmStandby?: boolean;
   /** Operator-supplied harness IDs. Absent means unrestricted; [] allows none. */

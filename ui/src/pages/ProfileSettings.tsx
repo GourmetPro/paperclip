@@ -53,7 +53,7 @@ export function ProfileSettings() {
   });
   const healthView = useQueryView(healthQuery);
   const showAccountSecurity =
-    healthQuery.data?.deploymentMode === "authenticated" && !healthQuery.data.cloud;
+    healthQuery.data?.deploymentMode === "authenticated" && !healthQuery.data.cloud && healthQuery.data.auth?.externalSignInUrl === undefined;
 
   useEffect(() => {
     setBreadcrumbs([

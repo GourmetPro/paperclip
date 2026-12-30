@@ -196,7 +196,7 @@ describePostgres("Cloud runtime configuration in PostgreSQL", () => {
   it("imports existing choices without credentials and restores them from a second client and new home", async () => {
     fs.writeFileSync(configPath, JSON.stringify(legacyConfig()));
     const initial = await initializeCloudRuntimeConfig(first);
-    expect(loadConfig()).toMatchObject({ port: 3210, telemetryEnabled: false, databaseBackupEnabled: false, storageS3Bucket: "saved-bucket", authDisableSignUp: true });
+    expect(loadConfig()).toMatchObject({ port: 3210, telemetryEnabled: false, databaseBackupEnabled: false, storageS3Bucket: "saved-bucket", authSignUpMode: "disabled" });
     const [row] = await second.select().from(instanceSettings).where(eq(instanceSettings.singletonKey, CLOUD_RUNTIME_CONFIG_KEY));
     const persisted = JSON.stringify(row.general);
     for (const secret of ["legacy-openai-secret", "database-secret", "unknown-secret-value", "environment-api-secret", database.connectionString]) {
@@ -246,7 +246,7 @@ describePostgres("Cloud runtime configuration in PostgreSQL", () => {
     vi.stubEnv("PAPERCLIP_AUTH_DISABLE_SIGN_UP", "false");
     fs.writeFileSync(configPath, "malformed legacy contents");
     await initializeCloudRuntimeConfig(second);
-    expect(loadConfig()).toMatchObject({ port: 4567, storageS3Bucket: "operator-bucket", authDisableSignUp: false, telemetryEnabled: false });
+    expect(loadConfig()).toMatchObject({ port: 4567, storageS3Bucket: "operator-bucket", authSignUpMode: "open", telemetryEnabled: false });
     expect((await cloudRuntimeConfigService(first).inspectStored())?.config).toMatchObject({ server: { port: 3210 }, storage: { s3: { bucket: "saved-bucket" } }, auth: { disableSignUp: true } });
   });
 

@@ -80,6 +80,7 @@ import {
   DOT_RUNNER_MCP_PATH,
   PUBLIC_MCP_PATH,
   derivePaperclipViteHmrPort,
+  type AuthSignUpMode,
   type DeploymentExposure,
   type DeploymentMode,
 } from "@paperclipai/shared";
@@ -553,6 +554,7 @@ export async function createApp(
     chatWebhookPublicBaseUrl?: string;
     authReady: boolean;
     passkeyOrigin?: string | null;
+    authSignUpMode?: AuthSignUpMode;
     companyDeletionEnabled: boolean;
     companyDeletionDisabled?: boolean;
     announcements?: { enabled: boolean; feedUrl: string };
@@ -610,6 +612,7 @@ export async function createApp(
     deploymentMode: opts.deploymentMode,
     deploymentExposure: opts.deploymentExposure,
     authReady: opts.authReady,
+    authSignUpMode: opts.authSignUpMode,
     companyDeletionEnabled: opts.companyDeletionEnabled,
     databaseBackupHealth: opts.databaseBackupHealth,
     isWarmStandby: isHttpWarmStandby,

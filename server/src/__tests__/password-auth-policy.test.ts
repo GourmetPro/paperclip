@@ -75,7 +75,7 @@ describeEmbeddedPostgres("password auth switch against the real auth mount", () 
       deploymentExposure: "private",
       authBaseUrlMode: "explicit",
       authPublicBaseUrl: ORIGIN,
-      authDisableSignUp: false,
+      authSignUpMode: "open",
       allowedHostnames: ["127.0.0.1"],
       port: 41998,
     } as unknown as Config, [ORIGIN]);

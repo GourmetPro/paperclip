@@ -4,6 +4,7 @@ import type {
 } from "@simplewebauthn/browser";
 import {
   authAccountSecuritySchema,
+  AUTH_SIGN_UP_INVITE_TOKEN_HEADER,
   authSessionSchema,
   authSignInOptionsSchema,
   currentUserProfileSchema,
@@ -167,9 +168,13 @@ async function authRequest(method: "GET" | "POST", path: string, init: RequestIn
   return payload;
 }
 
-function authPost(path: string, body: Record<string, unknown>): Promise<unknown> {
+function authPost(
+  path: string,
+  body: Record<string, unknown>,
+  extraHeaders?: Record<string, string>,
+): Promise<unknown> {
   return authRequest("POST", path, {
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...extraHeaders },
     body: JSON.stringify(body),
   });
 }
@@ -318,8 +323,18 @@ export const authApi = {
     await authPost("/passkey/delete-passkey", { id });
   },
 
-  signUpEmail: async (input: { name: string; email: string; password: string }) => {
-    await authPost("/sign-up/email", input);
+  signUpEmail: async (
+    input: { name: string; email: string; password: string },
+    options?: { inviteToken?: string | null },
+  ) => {
+    // Invite-only instances accept a sign-up only with a valid invite token.
+    // It rides in a header so it never collides with Better Auth's body schema.
+    const inviteToken = options?.inviteToken?.trim();
+    await authPost(
+      "/sign-up/email",
+      input,
+      inviteToken ? { [AUTH_SIGN_UP_INVITE_TOKEN_HEADER]: inviteToken } : undefined,
+    );
   },
 
   getProfile: async (): Promise<CurrentUserProfile> => {

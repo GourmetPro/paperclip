@@ -19,6 +19,7 @@ import {
 import type { Config } from "../config.js";
 import { isPasswordAuthDisabled } from "./password-auth-policy.js";
 import { resolvePaperclipInstanceId } from "../home-paths.js";
+import { inviteSignUpAuthOptions } from "./invite-sign-up-gate.js";
 import {
   prepareAuthMutationInvalidation,
   registerBetterAuthSessionCache,
@@ -365,6 +366,7 @@ export function createBetterAuthInstance(db: Db, config: Config, trustedOrigins:
   const passkeyRelyingParty = resolveTrustedPasskeyRelyingParty(baseUrl ?? publicUrl, trustedOrigins);
   const workspaceHandoffIdentity = resolveWorkspaceHandoffIdentity(config);
 
+  const inviteOptions = config.authSignUpMode === "invite" ? inviteSignUpAuthOptions(db) : undefined;
   const authConfig = {
     baseURL: baseUrl,
     secret,
@@ -385,7 +387,9 @@ export function createBetterAuthInstance(db: Db, config: Config, trustedOrigins:
         issuer: { type: "string" as const, required: false, input: false, returned: false },
       },
     },
+    ...(inviteOptions ? { hooks: inviteOptions.hooks } : {}),
     databaseHooks: {
+      ...inviteOptions?.databaseHooks,
       account: {
         create: {
           before: async (account: { providerId: string; issuer?: unknown }) => ({
@@ -397,7 +401,8 @@ export function createBetterAuthInstance(db: Db, config: Config, trustedOrigins:
     emailAndPassword: {
       enabled: !isPasswordAuthDisabled(),
       requireEmailVerification: false,
-      disableSignUp: config.authDisableSignUp,
+      // `invite` keeps Better Auth's sign-up on and gates it below instead.
+      disableSignUp: config.authSignUpMode === "disabled",
     },
     rateLimit: buildBetterAuthRateLimitOptions({
       deploymentMode: config.deploymentMode,

@@ -25,7 +25,7 @@ function testConfig(): Config {
     deploymentExposure: "private",
     authBaseUrlMode: "explicit",
     authPublicBaseUrl: ORIGIN,
-    authDisableSignUp: false,
+    authSignUpMode: "open",
     allowedHostnames: ["localhost"],
     port: 41998,
   } as unknown as Config;

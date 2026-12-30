@@ -57,9 +57,21 @@ export function AuthPage() {
   const signInOptionsQuery = useQuery({
     queryKey: queryKeys.auth.signInOptions,
     queryFn: () => authApi.getSignInOptions(),
-    enabled: healthQuery.isSuccess && !healthQuery.data.cloud,
+    enabled: healthQuery.isSuccess && !healthQuery.data.cloud && healthQuery.data.auth?.externalSignInUrl === undefined,
   });
   const signInOptionsView = useQueryView(signInOptionsQuery);
+
+  // Servers that predate the field omit it; keep offering sign-up there, as before.
+  const signUpMode = healthQuery.data?.authSignUpMode ?? "open";
+
+  // Registration can close while the sign-up form is open (a health refresh
+  // sees the new mode). Return to sign-in, which is the only form that works.
+  useEffect(() => {
+    if (signUpMode !== "open" && mode === "sign_up") {
+      setMode("sign_in");
+      setError(null);
+    }
+  }, [signUpMode, mode]);
 
   useEffect(() => {
     if (session) {
@@ -189,135 +201,143 @@ export function AuthPage() {
             </>
           ) : (
             <>
-            <h1 className="text-xl font-semibold">
-              {mode === "sign_in" ? "Sign in to Paperclip" : "Create your Paperclip account"}
-            </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {mode === "sign_in"
-                ? "Use your email and password to access this instance."
-                : "Create an account for this instance. Email confirmation is not required in v1."}
-            </p>
+              <h1 className="text-xl font-semibold">
+                {mode === "sign_in" ? "Sign in to Paperclip" : "Create your Paperclip account"}
+              </h1>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {mode === "sign_in"
+                  ? "Use your email and password to access this instance."
+                  : "Create an account for this instance. Email confirmation is not required in v1."}
+              </p>
 
-            <form
-              className="mt-6 space-y-4"
-              method="post"
-              action={mode === "sign_up" ? "/api/auth/sign-up/email" : "/api/auth/sign-in/email"}
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (signInBusy) return;
-                if (!canSubmit) {
-                  setError("Please fill in all required fields.");
-                  return;
-                }
-                mutation.mutate();
-              }}
-            >
-              {mode === "sign_up" && (
+              <form
+                className="mt-6 space-y-4"
+                method="post"
+                action={mode === "sign_up" ? "/api/auth/sign-up/email" : "/api/auth/sign-in/email"}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (signInBusy) return;
+                  if (!canSubmit) {
+                    setError("Please fill in all required fields.");
+                    return;
+                  }
+                  mutation.mutate();
+                }}
+              >
+                {mode === "sign_up" && (
+                  <div>
+                    <label htmlFor="name" className="text-xs text-muted-foreground mb-1 block">Name</label>
+                    <input
+                      id="name"
+                      name="name"
+                      className={`w-full rounded-md border ${uiStyle("border-border bg-transparent px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-ring placeholder:text-muted-foreground/50", "field-outline bg-transparent px-3 py-2 text-sm")}`}
+                      value={name}
+                      onChange={(event) => setName(event.target.value)}
+                      autoComplete="name"
+                      required
+                      aria-required="true"
+                      aria-invalid={error ? true : undefined}
+                      aria-describedby={error ? errorId : undefined}
+                      autoFocus
+                    />
+                  </div>
+                )}
                 <div>
-                  <label htmlFor="name" className="text-xs text-muted-foreground mb-1 block">Name</label>
+                  <label htmlFor="email" className="text-xs text-muted-foreground mb-1 block">Email</label>
                   <input
-                    id="name"
-                    name="name"
+                    id="email"
+                    name="email"
                     className={`w-full rounded-md border ${uiStyle("border-border bg-transparent px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-ring placeholder:text-muted-foreground/50", "field-outline bg-transparent px-3 py-2 text-sm")}`}
-                    value={name}
-                    onChange={(event) => setName(event.target.value)}
-                    autoComplete="name"
+                    type="email"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    autoComplete="username"
                     required
                     aria-required="true"
                     aria-invalid={error ? true : undefined}
                     aria-describedby={error ? errorId : undefined}
-                    autoFocus
+                    autoFocus={mode === "sign_in"}
                   />
                 </div>
-              )}
-              <div>
-                <label htmlFor="email" className="text-xs text-muted-foreground mb-1 block">Email</label>
-                <input
-                  id="email"
-                  name="email"
-                  className={`w-full rounded-md border ${uiStyle("border-border bg-transparent px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-ring placeholder:text-muted-foreground/50", "field-outline bg-transparent px-3 py-2 text-sm")}`}
-                  type="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  autoComplete="username"
-                  required
-                  aria-required="true"
-                  aria-invalid={error ? true : undefined}
-                  aria-describedby={error ? errorId : undefined}
-                  autoFocus={mode === "sign_in"}
-                />
-              </div>
-              <div>
-                <label htmlFor="password" className="text-xs text-muted-foreground mb-1 block">Password</label>
-                <input
-                  id="password"
-                  name="password"
-                  className={`w-full rounded-md border ${uiStyle("border-border bg-transparent px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-ring placeholder:text-muted-foreground/50", "field-outline bg-transparent px-3 py-2 text-sm")}`}
-                  type="password"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  autoComplete={mode === "sign_in" ? "current-password" : "new-password"}
-                  required
-                  aria-required="true"
-                  aria-invalid={error ? true : undefined}
-                  aria-describedby={error ? errorId : undefined}
-                />
-              </div>
-              {error && (
-                <p id={errorId} role="alert" className="text-xs text-destructive">
-                  {error}
+                <div>
+                  <label htmlFor="password" className="text-xs text-muted-foreground mb-1 block">Password</label>
+                  <input
+                    id="password"
+                    name="password"
+                    className={`w-full rounded-md border ${uiStyle("border-border bg-transparent px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-ring placeholder:text-muted-foreground/50", "field-outline bg-transparent px-3 py-2 text-sm")}`}
+                    type="password"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    autoComplete={mode === "sign_in" ? "current-password" : "new-password"}
+                    required
+                    aria-required="true"
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={error ? errorId : undefined}
+                  />
+                </div>
+                {error && (
+                  <p id={errorId} role="alert" className="text-xs text-destructive">
+                    {error}
+                  </p>
+                )}
+                <Button
+                  type="submit"
+                  disabled={signInBusy}
+                  aria-disabled={!canSubmit || signInBusy}
+                  className={`w-full ${!canSubmit && !signInBusy ? "opacity-50" : ""}`}
+                >
+                  {mutation.isPending || completion.isPending
+                    ? "Working…"
+                    : mode === "sign_in"
+                      ? "Sign In"
+                      : "Create Account"}
+                </Button>
+                {mode === "sign_in" && isPasskeyOriginCurrent(signInOptionsQuery.data?.passkeyOrigin) ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full"
+                    disabled={signInBusy}
+                    onClick={() => {
+                      setError(null);
+                      passkeyMutation.mutate();
+                    }}
+                  >
+                    <KeyRound className="size-4" />
+                    {passkeyMutation.isPending ? "Waiting for passkey…" : "Sign in with a passkey"}
+                  </Button>
+                ) : mode === "sign_in" && signInOptionsView.kind === "error" ? (
+                  <QueryErrorState
+                    size="inline"
+                    error={signInOptionsQuery.error}
+                    action="check passkey sign-in availability"
+                    onRetry={signInOptionsView.retry}
+                    retrying={signInOptionsView.isFetching}
+                  />
+                ) : null}
+              </form>
+
+              {signUpMode === "open" ? (
+                <div className="mt-5 text-sm text-muted-foreground">
+                  {mode === "sign_in" ? "Need an account?" : "Already have an account?"}{" "}
+                  <button
+                    type="button"
+                    className="font-medium text-foreground underline underline-offset-2"
+                    onClick={() => {
+                      setError(null);
+                      setMode(mode === "sign_in" ? "sign_up" : "sign_in");
+                    }}
+                  >
+                    {mode === "sign_in" ? "Create one" : "Sign in"}
+                  </button>
+                </div>
+              ) : (
+                <p className="mt-5 text-sm text-muted-foreground" data-testid="auth-sign-up-unavailable">
+                  {signUpMode === "invite"
+                    ? "Registration on this instance is by invitation only. Open the invite link you received to create an account."
+                    : "Registration of new accounts is closed on this instance."}
                 </p>
               )}
-              <Button
-                type="submit"
-                disabled={signInBusy}
-                aria-disabled={!canSubmit || signInBusy}
-                className={`w-full ${!canSubmit && !signInBusy ? "opacity-50" : ""}`}
-              >
-                {mutation.isPending || completion.isPending
-                  ? "Working…"
-                  : mode === "sign_in"
-                    ? "Sign In"
-                    : "Create Account"}
-              </Button>
-              {mode === "sign_in" && isPasskeyOriginCurrent(signInOptionsQuery.data?.passkeyOrigin) ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-full"
-                  disabled={signInBusy}
-                  onClick={() => {
-                    setError(null);
-                    passkeyMutation.mutate();
-                  }}
-                >
-                  <KeyRound className="size-4" />
-                  {passkeyMutation.isPending ? "Waiting for passkey…" : "Sign in with a passkey"}
-                </Button>
-              ) : mode === "sign_in" && signInOptionsView.kind === "error" ? (
-                <QueryErrorState
-                  size="inline"
-                  error={signInOptionsQuery.error}
-                  action="check passkey sign-in availability"
-                  onRetry={signInOptionsView.retry}
-                  retrying={signInOptionsView.isFetching}
-                />
-              ) : null}
-            </form>
-
-            <div className="mt-5 text-sm text-muted-foreground">
-              {mode === "sign_in" ? "Need an account?" : "Already have an account?"}{" "}
-              <button
-                type="button"
-                className="font-medium text-foreground underline underline-offset-2"
-                onClick={() => {
-                  setError(null);
-                  setMode(mode === "sign_in" ? "sign_up" : "sign_in");
-                }}
-              >
-                {mode === "sign_in" ? "Create one" : "Sign in"}
-              </button>
-            </div>
             </>
           )}
         </div>

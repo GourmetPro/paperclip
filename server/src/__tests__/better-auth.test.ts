@@ -357,7 +357,7 @@ describe("Passkey relying party", () => {
       deploymentExposure: "public",
       authBaseUrlMode: "explicit",
       authPublicBaseUrl: "https://auth.example.test",
-      authDisableSignUp: false,
+      authSignUpMode: "open",
       allowedHostnames: [],
       port: 3100,
     } as unknown as Config;
@@ -388,7 +388,7 @@ describe("Passkey relying party", () => {
       deploymentExposure: "public",
       authBaseUrlMode: "auto",
       authPublicBaseUrl: "https://public.example.test",
-      authDisableSignUp: false,
+      authSignUpMode: "open",
       allowedHostnames: ["public.example.test"],
       port: 443,
     } as unknown as Config;
